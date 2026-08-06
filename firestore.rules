@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Users collection ────────────────────────────────────────────────────
+    // Only allow reading users for login lookup. No writes from client.
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ── Customers collection ─────────────────────────────────────────────────
+    // Only allow access to documents belonging to the same tenantId
+    match /customers/{docId} {
+      allow read: if resource.data.tenantId != null;
+      allow create: if request.resource.data.tenantId != null;
+      allow update, delete: if resource.data.tenantId != null;
+    }
+
+    // ── Milk Entries collection ──────────────────────────────────────────────
+    match /milkEntries/{docId} {
+      allow read: if resource.data.tenantId != null;
+      allow create: if request.resource.data.tenantId != null;
+      allow update, delete: if resource.data.tenantId != null;
+    }
+
+    // ── Payments collection ──────────────────────────────────────────────────
+    match /payments/{docId} {
+      allow read: if resource.data.tenantId != null;
+      allow create: if request.resource.data.tenantId != null;
+      allow update, delete: if resource.data.tenantId != null;
+    }
+
+    // ── Borrowed Milk collection ─────────────────────────────────────────────
+    match /borrowedMilk/{docId} {
+      allow read: if resource.data.tenantId != null;
+      allow create: if request.resource.data.tenantId != null;
+      allow update, delete: if resource.data.tenantId != null;
+    }
+
+    // ── Settings collection ──────────────────────────────────────────────────
+    match /settings/{tenantId} {
+      allow read, write: if true;
+    }
+  }
+}

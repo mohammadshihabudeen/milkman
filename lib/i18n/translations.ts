@@ -108,7 +108,8 @@ type TranslationKey =
   | 'allCustomers'
   | 'activeOnly'
   | 'inactiveOnly'
-  | 'balance_label';
+  | 'balance_label'
+  | 'showMore';
 
 type Translations = Record<TranslationKey, string>;
 
@@ -221,6 +222,7 @@ const ta: Translations = {
   activeOnly: 'செயலில் உள்ளவர்கள்',
   inactiveOnly: 'செயலில் இல்லாதவர்கள்',
   balance_label: 'நிலுவை',
+  showMore: 'மேலும் காட்டு',
 };
 
 const en: Translations = {
@@ -332,6 +334,7 @@ const en: Translations = {
   activeOnly: 'Active',
   inactiveOnly: 'Inactive',
   balance_label: 'Balance',
+  showMore: 'Show More',
 };
 
 export const translations: Record<Language, Translations> = { ta, en };

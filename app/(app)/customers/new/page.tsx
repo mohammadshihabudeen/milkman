@@ -31,7 +31,7 @@ export default function NewCustomerPage() {
   const [saving, setSaving] = useState(false);
 
   const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema) as any,
     defaultValues: { milkRate: defaultRate, morningQty: 1, eveningQty: 1, openingBalance: 0, active: true },
   });
 

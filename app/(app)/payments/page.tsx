@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { Search, Loader2, Check } from 'lucide-react';
@@ -11,7 +11,7 @@ import type { Customer, PaymentType } from '@/lib/types';
 
 const PAYMENT_TYPES: PaymentType[] = ['daily', 'weekly', 'monthly', 'partial', 'advance'];
 
-export default function PaymentsPage() {
+function PaymentsPageContent() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const searchParams = useSearchParams();
@@ -215,5 +215,13 @@ export default function PaymentsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PaymentsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50 flex items-center justify-center"><div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" /></div>}>
+      <PaymentsPageContent />
+    </Suspense>
   );
 }

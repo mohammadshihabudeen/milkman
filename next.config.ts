@@ -41,6 +41,8 @@ const pwaConfig = withPWA({
 const nextConfig: NextConfig = {
   // Enable React strict mode for better dev experience
   reactStrictMode: true,
+  // Fix Next.js 16 Turbopack error when using webpack plugins (like next-pwa)
+  turbopack: {},
 };
 
 export default pwaConfig(nextConfig);

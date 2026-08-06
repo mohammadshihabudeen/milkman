@@ -30,6 +30,8 @@ export default function CustomerDetailPage({ params }: Props) {
   const [loading, setLoading] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [customerId, setCustomerId] = useState('');
+  const [showMoreMilk, setShowMoreMilk] = useState(false);
+  const [showMorePayments, setShowMorePayments] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +41,7 @@ export default function CustomerDetailPage({ params }: Props) {
       setCustomerId(id);
       const [cust, ents, pays] = await Promise.all([
         getCustomerById(id),
-        getMilkEntriesForCustomer(user.tenantId, id, 10),
+        getMilkEntriesForCustomer(user.tenantId, id, 50),
         getPaymentsForCustomer(user.tenantId, id),
       ]);
       if (cancelled) return;
@@ -170,7 +172,7 @@ export default function CustomerDetailPage({ params }: Props) {
           <div className="card p-4 mb-4">
             <h3 className="font-bold text-slate-800 mb-3">{t('milkHistory')}</h3>
             <div className="flex flex-col gap-2">
-              {entries.map((e) => (
+              {entries.slice(0, showMoreMilk ? 50 : 5).map((e) => (
                 <div
                   key={e.id}
                   className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0"
@@ -188,6 +190,14 @@ export default function CustomerDetailPage({ params }: Props) {
                 </div>
               ))}
             </div>
+            {entries.length > 5 && !showMoreMilk && (
+              <button
+                onClick={() => setShowMoreMilk(true)}
+                className="w-full mt-3 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg tap-scale"
+              >
+                {t('showMore')}
+              </button>
+            )}
           </div>
         )}
 
@@ -196,7 +206,7 @@ export default function CustomerDetailPage({ params }: Props) {
           <div className="card p-4 mb-4">
             <h3 className="font-bold text-slate-800 mb-3">{t('paymentHistory')}</h3>
             <div className="flex flex-col gap-2">
-              {payments.map((p) => (
+              {payments.slice(0, showMorePayments ? 50 : 5).map((p) => (
                 <div
                   key={p.id}
                   className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0"
@@ -212,6 +222,14 @@ export default function CustomerDetailPage({ params }: Props) {
                 </div>
               ))}
             </div>
+            {payments.length > 5 && !showMorePayments && (
+              <button
+                onClick={() => setShowMorePayments(true)}
+                className="w-full mt-3 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-lg tap-scale"
+              >
+                {t('showMore')}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -219,7 +237,7 @@ export default function CustomerDetailPage({ params }: Props) {
       {/* Delete confirm */}
       {showDeleteConfirm && (
         <div
-          className="fixed inset-0 bg-black/50 flex items-end z-50"
+          className="fixed inset-0 bg-black/50 flex items-end z-100"
           onClick={() => setShowDeleteConfirm(false)}
         >
           <div

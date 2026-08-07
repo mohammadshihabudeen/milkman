@@ -27,7 +27,7 @@ export default function NewCustomerPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const defaultRate = useSettingsStore((s) => s.defaultMilkRate);
+  const defaultRate = useSettingsStore((s) => s.defaultSellingRate);
   const [saving, setSaving] = useState(false);
 
   const { register, handleSubmit, formState: { errors }, watch, setValue } = useForm<FormData>({

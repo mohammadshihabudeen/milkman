@@ -89,7 +89,10 @@ type TranslationKey =
   | 'language'
   | 'tamil'
   | 'english'
-  | 'defaultMilkRate'
+  | 'defaultSellingRate'
+  | 'defaultBuyingRate'
+  | 'sellingRateHint'
+  | 'buyingRateHint'
   | 'saveSettings'
   | 'settingsSaved'
   | 'required'
@@ -202,7 +205,10 @@ const ta: Translations = {
   language: 'மொழி',
   tamil: 'தமிழ்',
   english: 'ஆங்கிலம்',
-  defaultMilkRate: 'இயல்பு விலை (₹/லி)',
+  defaultSellingRate: 'விற்பனை விலை (₹/லி)',
+  defaultBuyingRate: 'கொள்முதல் விலை (₹/லி)',
+  sellingRateHint: 'வாடிக்கையாளர் சேர்க்கும்போது பயன்படும்',
+  buyingRateHint: 'கடன் பால் சேர்க்கும்போது பயன்படும்',
   saveSettings: 'அமைப்புகள் சேமி',
   settingsSaved: 'அமைப்புகள் சேமிக்கப்பட்டன',
   required: 'தேவையான புலம்',
@@ -314,7 +320,10 @@ const en: Translations = {
   language: 'Language',
   tamil: 'Tamil',
   english: 'English',
-  defaultMilkRate: 'Default Rate (₹/L)',
+  defaultSellingRate: 'Selling Price (₹/L)',
+  defaultBuyingRate: 'Buying Price (₹/L)',
+  sellingRateHint: 'Used when adding customers',
+  buyingRateHint: 'Used when adding borrowed milk',
   saveSettings: 'Save Settings',
   settingsSaved: 'Settings saved',
   required: 'This field is required',

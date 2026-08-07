@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LogOut, Globe, Milk } from 'lucide-react';
+import { LogOut, Globe, Milk, ShoppingCart, Store } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTranslation } from '@/lib/i18n/useTranslation';
@@ -13,17 +13,28 @@ export default function SettingsPage() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const { language, defaultMilkRate, setLanguage, setDefaultMilkRate } = useSettingsStore();
-  const [rate, setRate] = useState(defaultMilkRate.toString());
-  const [saved, setSaved] = useState(false);
+  const { language, defaultSellingRate, defaultBuyingRate, setLanguage, setDefaultSellingRate, setDefaultBuyingRate } = useSettingsStore();
+  const [sellingRate, setSellingRate] = useState(defaultSellingRate.toString());
+  const [buyingRate, setBuyingRate] = useState(defaultBuyingRate.toString());
+  const [savedSelling, setSavedSelling] = useState(false);
+  const [savedBuying, setSavedBuying] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const handleSaveRate = () => {
-    const r = parseFloat(rate);
+  const handleSaveSellingRate = () => {
+    const r = parseFloat(sellingRate);
     if (!isNaN(r) && r > 0) {
-      setDefaultMilkRate(r);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      setDefaultSellingRate(r);
+      setSavedSelling(true);
+      setTimeout(() => setSavedSelling(false), 2000);
+    }
+  };
+
+  const handleSaveBuyingRate = () => {
+    const r = parseFloat(buyingRate);
+    if (!isNaN(r) && r > 0) {
+      setDefaultBuyingRate(r);
+      setSavedBuying(true);
+      setTimeout(() => setSavedBuying(false), 2000);
     }
   };
 
@@ -82,27 +93,60 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Default rate */}
+        {/* Default Selling Rate */}
         <div className="card p-4">
-          <p className="font-bold text-slate-800 text-base mb-3">{t('defaultMilkRate')}</p>
+          <div className="flex items-center gap-3 mb-1">
+            <Store size={20} className="text-green-600" />
+            <p className="font-bold text-slate-800 text-base">{t('defaultSellingRate')}</p>
+          </div>
+          <p className="text-xs text-slate-400 mb-3 ml-8">{t('sellingRateHint')}</p>
           <div className="flex gap-3">
             <input
-              id="default-rate"
+              id="default-selling-rate"
               type="number"
               step="0.5"
               min="0"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-              className="flex-1 h-12 px-4 rounded-xl border-2 border-slate-200 bg-slate-50 text-lg font-bold outline-none focus:border-blue-500 focus:bg-white transition-colors"
+              value={sellingRate}
+              onChange={(e) => setSellingRate(e.target.value)}
+              className="flex-1 h-12 px-4 rounded-xl border-2 border-slate-200 bg-slate-50 text-lg font-bold outline-none focus:border-green-500 focus:bg-white transition-colors"
             />
             <button
-              id="save-rate"
-              onClick={handleSaveRate}
+              id="save-selling-rate"
+              onClick={handleSaveSellingRate}
               className={`px-6 h-12 rounded-xl font-bold tap-scale transition-colors ${
-                saved ? 'bg-green-500 text-white' : 'bg-blue-600 text-white'
+                savedSelling ? 'bg-green-500 text-white' : 'bg-green-600 text-white'
               }`}
             >
-              {saved ? '✓' : t('save')}
+              {savedSelling ? '✓' : t('save')}
+            </button>
+          </div>
+        </div>
+
+        {/* Default Buying Rate */}
+        <div className="card p-4">
+          <div className="flex items-center gap-3 mb-1">
+            <ShoppingCart size={20} className="text-orange-600" />
+            <p className="font-bold text-slate-800 text-base">{t('defaultBuyingRate')}</p>
+          </div>
+          <p className="text-xs text-slate-400 mb-3 ml-8">{t('buyingRateHint')}</p>
+          <div className="flex gap-3">
+            <input
+              id="default-buying-rate"
+              type="number"
+              step="0.5"
+              min="0"
+              value={buyingRate}
+              onChange={(e) => setBuyingRate(e.target.value)}
+              className="flex-1 h-12 px-4 rounded-xl border-2 border-slate-200 bg-slate-50 text-lg font-bold outline-none focus:border-orange-500 focus:bg-white transition-colors"
+            />
+            <button
+              id="save-buying-rate"
+              onClick={handleSaveBuyingRate}
+              className={`px-6 h-12 rounded-xl font-bold tap-scale transition-colors ${
+                savedBuying ? 'bg-green-500 text-white' : 'bg-orange-600 text-white'
+              }`}
+            >
+              {savedBuying ? '✓' : t('save')}
             </button>
           </div>
         </div>

@@ -6,19 +6,23 @@ import type { Language } from '@/lib/types';
 
 interface SettingsState {
   language: Language;
-  defaultMilkRate: number;
+  defaultSellingRate: number;
+  defaultBuyingRate: number;
   setLanguage: (lang: Language) => void;
-  setDefaultMilkRate: (rate: number) => void;
+  setDefaultSellingRate: (rate: number) => void;
+  setDefaultBuyingRate: (rate: number) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       language: 'ta' as Language,
-      defaultMilkRate: 40,
+      defaultSellingRate: 40,
+      defaultBuyingRate: 40,
 
       setLanguage: (lang: Language) => set({ language: lang }),
-      setDefaultMilkRate: (rate: number) => set({ defaultMilkRate: rate }),
+      setDefaultSellingRate: (rate: number) => set({ defaultSellingRate: rate }),
+      setDefaultBuyingRate: (rate: number) => set({ defaultBuyingRate: rate }),
     }),
     {
       name: 'milkman-settings',

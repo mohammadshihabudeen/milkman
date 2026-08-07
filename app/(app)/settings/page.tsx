@@ -158,6 +158,7 @@ export default function SettingsPage() {
           </div>
           <p className="font-bold text-slate-800">{t('appName')}</p>
           <p className="text-sm text-slate-400 mt-0.5">{t('version')} 1.0.0</p>
+          <p className="text-sm text-slate-500 mt-2 font-medium">For Queries: 9677867497</p>
         </div>
 
         {/* Logout */}

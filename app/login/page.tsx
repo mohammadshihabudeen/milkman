@@ -119,7 +119,10 @@ export default function LoginPage() {
         </form>
       </div>
 
-      <p className="text-blue-300 text-xs mt-8">v1.0.0</p>
+      <div className="flex flex-col items-center gap-2 mt-8">
+        <p className="text-blue-300 text-xs">For Queries: 9677867497</p>
+        <p className="text-blue-300 text-xs">v1.0.0</p>
+      </div>
     </div>
   );
 }

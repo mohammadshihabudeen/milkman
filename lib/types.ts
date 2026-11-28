@@ -87,6 +87,7 @@ export interface AppSettings {
   tenantId: string;
   language: Language;
   defaultMilkRate: number;
+  entryCustomerOrder?: string[];
 }
 
 // ─── Dashboard Stats ──────────────────────────────────────────────────────────

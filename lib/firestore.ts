@@ -294,6 +294,24 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
   await setDoc(doc(db, 'settings', settings.tenantId), settings);
 }
 
+export async function getEntryCustomerOrder(tenantId: string): Promise<string[]> {
+  const snap = await getDoc(doc(db, 'settings', tenantId));
+  if (!snap.exists()) return [];
+  const data = snap.data() as Partial<AppSettings>;
+  return Array.isArray(data.entryCustomerOrder) ? data.entryCustomerOrder : [];
+}
+
+export async function saveEntryCustomerOrder(
+  tenantId: string,
+  entryCustomerOrder: string[]
+): Promise<void> {
+  await setDoc(
+    doc(db, 'settings', tenantId),
+    { tenantId, entryCustomerOrder },
+    { merge: true }
+  );
+}
+
 // ─── Balance Calculation ──────────────────────────────────────────────────────
 export async function calculateCustomerBalance(
   customer: Customer,

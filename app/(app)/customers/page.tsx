@@ -1,11 +1,16 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { Plus, Search, ChevronRight, Phone, Home as HomeIcon } from 'lucide-react';
+import { Plus, Search, ChevronRight, Phone, Home as HomeIcon, GripVertical } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from '@/lib/i18n/useTranslation';
-import { getCustomers } from '@/lib/firestore';
+import { getCustomers, getEntryCustomerOrder, saveEntryCustomerOrder } from '@/lib/firestore';
+import {
+  getCachedCustomerOrder,
+  setCachedCustomerOrder,
+  sortCustomersByOrder,
+} from '@/lib/customerOrder';
 import type { Customer } from '@/lib/types';
 
 type Filter = 'all' | 'active' | 'inactive';
@@ -17,11 +22,33 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>('active');
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const customersRef = useRef<Customer[]>([]);
+  useEffect(() => {
+    customersRef.current = customers;
+  }, [customers]);
+
+  const filteredRef = useRef<Customer[]>([]);
+  const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const justDraggedRef = useRef(false);
+  const dragStateRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    timer: ReturnType<typeof setTimeout> | null;
+    active: boolean;
+    initialOrder: string[];
+  } | null>(null);
 
   useEffect(() => {
     if (!user) return;
-    getCustomers(user.tenantId).then((data) => {
-      setCustomers(data);
+    Promise.all([
+      getCustomers(user.tenantId),
+      getEntryCustomerOrder(user.tenantId).catch(() => [] as string[]),
+    ]).then(([data, remoteOrder]) => {
+      const savedOrder = remoteOrder.length ? remoteOrder : getCachedCustomerOrder(user.tenantId);
+      setCustomers(sortCustomersByOrder(data, savedOrder));
       setLoading(false);
     });
   }, [user]);
@@ -36,6 +63,143 @@ export default function CustomersPage() {
       return matchesFilter && matchesSearch;
     });
   }, [customers, search, filter]);
+
+  useEffect(() => {
+    filteredRef.current = filtered;
+  }, [filtered]);
+
+  const persistOrder = useCallback(
+    async (orderedIds: string[]) => {
+      if (!user) return;
+      setCachedCustomerOrder(user.tenantId, orderedIds);
+      try {
+        await saveEntryCustomerOrder(user.tenantId, orderedIds);
+      } catch (err) {
+        console.error(err);
+      }
+    },
+    [user]
+  );
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const drag = dragStateRef.current;
+      if (!drag) return;
+
+      if (!drag.active) {
+        if (Math.abs(e.clientY - drag.startY) > 8 || Math.abs(e.clientX - drag.startX) > 8) {
+          if (drag.timer) clearTimeout(drag.timer);
+          dragStateRef.current = null;
+        }
+        return;
+      }
+
+      const visibleList = filteredRef.current;
+      const currentVisibleIndex = visibleList.findIndex((c) => c.id === drag.id);
+      if (currentVisibleIndex === -1) return;
+
+      let targetVisibleIndex = currentVisibleIndex;
+      for (let i = 0; i < visibleList.length; i++) {
+        const itemEl = itemRefs.current[visibleList[i].id];
+        if (!itemEl) continue;
+        const rect = itemEl.getBoundingClientRect();
+        const midY = rect.top + rect.height / 2;
+        if (i < currentVisibleIndex && e.clientY < midY) {
+          targetVisibleIndex = i;
+          break;
+        }
+        if (i > currentVisibleIndex && e.clientY > midY) {
+          targetVisibleIndex = i;
+        }
+      }
+
+      if (targetVisibleIndex !== currentVisibleIndex) {
+        const reorderedVisible = [...visibleList];
+        const [moved] = reorderedVisible.splice(currentVisibleIndex, 1);
+        reorderedVisible.splice(targetVisibleIndex, 0, moved);
+
+        const visibleIds = new Set(visibleList.map((c) => c.id));
+        let vIdx = 0;
+        const nextAll = customersRef.current.map((c) =>
+          visibleIds.has(c.id) ? reorderedVisible[vIdx++] : c
+        );
+
+        filteredRef.current = reorderedVisible;
+        customersRef.current = nextAll;
+        setCustomers(nextAll);
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (dragStateRef.current?.active) {
+        e.preventDefault();
+      }
+    };
+
+    const finishDrag = () => {
+      const drag = dragStateRef.current;
+      if (!drag) return;
+      if (drag.timer) clearTimeout(drag.timer);
+      const wasActive = drag.active;
+      const initialOrder = drag.initialOrder;
+      dragStateRef.current = null;
+
+      if (wasActive) {
+        justDraggedRef.current = true;
+        setTimeout(() => {
+          justDraggedRef.current = false;
+        }, 100);
+        setDraggingId(null);
+        const newOrder = customersRef.current.map((c) => c.id);
+        const changed = newOrder.some((id, idx) => id !== initialOrder[idx]);
+        if (changed) {
+          void persistOrder(newOrder);
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', finishDrag);
+      window.removeEventListener('pointercancel', finishDrag);
+      window.removeEventListener('touchmove', handleTouchMove);
+      if (dragStateRef.current?.timer) {
+        clearTimeout(dragStateRef.current.timer);
+      }
+    };
+  }, [persistOrder]);
+
+  const startHoldToDrag = (e: React.PointerEvent, customerId: string, immediate = false) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    if (dragStateRef.current?.timer) {
+      clearTimeout(dragStateRef.current.timer);
+    }
+
+    const initialOrder = customersRef.current.map((c) => c.id);
+    const timer = setTimeout(() => {
+      if (!dragStateRef.current || dragStateRef.current.id !== customerId) return;
+      dragStateRef.current.active = true;
+      setDraggingId(customerId);
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(25);
+      }
+    }, immediate ? 80 : 250);
+
+    dragStateRef.current = {
+      id: customerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      timer,
+      active: false,
+      initialOrder,
+    };
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -97,13 +261,43 @@ export default function CustomersPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            {filtered.map((c) => (
+            {filtered.map((c) => {
+              const isDragging = draggingId === c.id;
+              return (
               <Link
                 key={c.id}
                 href={`/customers/${c.id}`}
                 id={`customer-${c.id}`}
-                className="card p-4 flex items-center gap-3 tap-scale active:bg-slate-50"
+                draggable={false}
+                ref={(el) => { itemRefs.current[c.id] = el; }}
+                onPointerDown={(e) => startHoldToDrag(e, c.id)}
+                onClick={(e) => {
+                  if (justDraggedRef.current) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                }}
+                className={`card p-4 flex items-center gap-3 transition-transform ${
+                  isDragging
+                    ? 'scale-[1.02] shadow-lg ring-2 ring-blue-500 bg-blue-50/40 z-20 relative select-none'
+                    : 'tap-scale active:bg-slate-50'
+                }`}
               >
+                <button
+                  type="button"
+                  aria-label="Hold and drag to reorder"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    startHoldToDrag(e, c.id, true);
+                  }}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  className="p-1 -ml-1 text-slate-400 hover:text-slate-600 cursor-grab active:cursor-grabbing touch-none shrink-0"
+                >
+                  <GripVertical size={18} />
+                </button>
                 {/* Avatar */}
                 <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center shrink-0">
                   <span className="text-blue-700 font-bold text-lg">
@@ -138,7 +332,8 @@ export default function CustomersPage() {
                 </div>
                 <ChevronRight size={18} className="text-slate-300 shrink-0" />
               </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
